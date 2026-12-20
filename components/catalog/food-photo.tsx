@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { ImageIcon } from "lucide-react";
 import config from "@/app/config";
+import { isBlobImageUrl } from "@/lib/blob-images";
 
 type Props = {
   filename: string;
@@ -21,9 +22,21 @@ const safeFilename = (filename: string) =>
   /^[\w.-]+\.(?:jpe?g|png|webp|gif)$/i.test(filename);
 
 export const originalImageUrl = (filename: string) =>
-  safeFilename(filename)
-    ? `${config.apiServer}/uploads/${encodeURIComponent(filename)}`
-    : null;
+  isBlobImageUrl(filename)
+    ? filename
+    : safeFilename(filename)
+      ? `${config.apiServer}/uploads/${encodeURIComponent(filename)}`
+      : null;
+
+const variantImageUrl = (filename: string, variant: "card" | "detail") => {
+  if (isBlobImageUrl(filename)) {
+    const url = new URL(filename);
+    const basename = url.pathname.split("/").at(-1);
+    url.pathname = `/images/variants/${variant}/${basename}.webp`;
+    return url.href;
+  }
+  return `${config.apiServer}/uploads/variants/${variant}/${encodeURIComponent(filename)}`;
+};
 
 function Photo({
   filename,
@@ -34,17 +47,16 @@ function Photo({
   fit = "cover",
 }: Props) {
   const [attempt, setAttempt] = useState(0);
-  const encoded = encodeURIComponent(filename);
   const src =
     attempt === 0
-      ? `${config.apiServer}/uploads/variants/${variant}/${encoded}`
+      ? variantImageUrl(filename, variant)
       : originalImageUrl(filename)!;
 
   return (
     <div
       className={`relative flex items-center justify-center overflow-hidden bg-[#efece6] ${className}`}
     >
-      {safeFilename(filename) && attempt < 2 ? (
+      {(safeFilename(filename) || isBlobImageUrl(filename)) && attempt < 2 ? (
         <Image
           src={src}
           alt={alt}
