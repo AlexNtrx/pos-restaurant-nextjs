@@ -1,6 +1,6 @@
 "use client";
 
-import config from "@/app/config";
+import { originalImageUrl } from "@/components/catalog/food-photo";
 import { Button } from "@/components/ui/button";
 
 import { RestaurantForm } from "./_components/restaurant-form";
@@ -45,8 +45,7 @@ export default function RestaurantSettingsPage() {
     );
 
   const logoUrl =
-    selectedLogoPreview ||
-    (form.logo ? `${config.apiServer}/uploads/${form.logo}` : "");
+    selectedLogoPreview || (form.logo ? originalImageUrl(form.logo) || "" : "");
   const logoFileName = selectedFile?.name || form.logo;
   const logoInitials =
     form.name

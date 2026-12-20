@@ -44,6 +44,18 @@ it("preserves mounted images during cart rerenders and resets fallback for a new
   );
 });
 
+it("loads Blob variants and falls back to the original Blob URL", () => {
+  const filename =
+    "https://teststore.public.blob.vercel-storage.com/images/11111111-1111-4111-8111-111111111111.png";
+  render(<FoodPhoto {...props} filename={filename} />);
+  const image = screen.getByAltText("Meal");
+  expect(image.getAttribute("src")).toBe(
+    filename.replace("/images/", "/images/variants/card/") + ".webp",
+  );
+  fireEvent.error(image);
+  expect(screen.getByAltText("Meal").getAttribute("src")).toBe(filename);
+});
+
 it.each(["", "../secret.png", "https://outside.example/image.jpg"])(
   "skips invalid filenames %j",
   (filename) => {
